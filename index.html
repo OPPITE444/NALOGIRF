@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Тренажёр: Налоги РФ (ст. 13–15 НК РФ)</title>
+  <style>
+    :root {
+      --outer-bg: #080c17;
+      --col-top: #131c36;
+      --col-mid: #161b36;
+      --col-bot: #271546;
+
+      --card-bg: rgba(31, 38, 62, 0.78);
+      --card-border: rgba(255, 255, 255, 0.09);
+      --btn-bg: rgba(29, 39, 66, 0.72);
+      --btn-border: rgba(255, 255, 255, 0.08);
+
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --pill-bg: rgba(55, 65, 130, 0.38);
+      --pill-border: rgba(129, 140, 248, 0.35);
+      --pill-text: #a5b4fc;
+
+      --fed-color: #60a5fa;
+      --reg-color: #c084fc;
+      --loc-color: #fbbf24;
+
+      --success: #22c55e;
+      --success-bg: rgba(34, 197, 94, 0.16);
+      --success-border: rgba(34, 197, 94, 0.55);
+
+      --error: #ef4444;
+      --error-bg: rgba(239, 68, 68, 0.16);
+      --error-border: rgba(239, 68, 68, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--outer-bg);
+      color: var(--text-main);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Центральная колонка */
+    .shell {
+      width: 100%;
+      max-width: 470px;
+      min-height: 100dvh;
+      background: linear-gradient(180deg, var(--col-top) 0%, var(--col-mid) 48%, var(--col-bot) 100%);
+      border-left: 1px solid rgba(255, 255, 255, 0.05);
+      border-right: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 20px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Верхняя статистика: ВЫУЧЕНО и В колоде */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .learned-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .deck-pill {
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--pill-text);
+      border-radius: 999px;
+      padding: 4px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #60a5fa, #a855f7);
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Доп. панель для режима «Экзамен на время» */
+    .exam-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding: 7px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .exam-bar.active {
+      display: flex;
+    }
+
+    .timer-text {
+      color: #c084fc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-text.danger {
+      color: #f87171;
+      animation: pulse 0.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    .lives {
+      display: inline-flex;
+      gap: 4px;
+      font-size: 15px;
+    }
+
+    .life.lost {
+      opacity: 0.2;
+      filter: grayscale(1);
+    }
+
+    /* Экраны */
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* Игровая область */
+    .game-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+      padding: 8px 0;
+    }
+
+    /* Центральная карточка */
+    .tax-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 26px 22px 30px;
+      min-height: 196px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 18px;
+      box-shadow: 0 22px 45px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      position: relative;
+      z-index: 20;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+
+    .tax-card.dragging {
+      cursor: grabbing;
+      z-index: 50;
+      box-shadow: 0 28px 55px rgba(0, 0, 0, 0.55);
+    }
+
+    .tax-card.card-enter {
+      animation: cardIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .tax-card.state-correct {
+      border-color: var(--success-border);
+      background: rgba(22, 101, 52, 0.32);
+    }
+
+    .tax-card.state-wrong {
+      border-color: var(--error-border);
+      background: rgba(127, 29, 29, 0.34);
+      animation: shake 0.36s ease-in-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    /* Две точки прогресса карточки */
+    .dots-row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      transition: background 0.25s, transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+    }
+
+    .dot.filled {
+      background: var(--success);
+      border-color: #4ade80;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.65);
+      transform: scale(1.1);
+    }
+
+    .dot.repeat-needed {
+      background: rgba(248, 113, 113, 0.18);
+      border-color: rgba(248, 113, 113, 0.7);
+    }
+
+    .repeat-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.32);
+      padding: 2px 9px;
+      border-radius: 999px;
+      display: none;
+    }
+
+    .repeat-badge.visible {
+      display: inline-block;
+    }
+
+    .tax-title {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--text-main);
+      line-height: 1.38;
+      max-width: 360px;
+    }
+
+    /* Пояснение после ответа */
+    .feedback-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      font-size: 13.5px;
+      animation: fadeSlide 0.2s ease-out;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .feedback-panel.visible {
+      display: flex;
+    }
+
+    .feedback-panel.correct {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: #dcfce7;
+    }
+
+    .feedback-panel.wrong {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: #fee2e2;
+    }
+
+    .feedback-head {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .feedback-body {
+      color: rgba(255, 255, 255, 0.88);
+      line-height: 1.42;
+    }
+
+    .btn-continue {
+      appearance: none;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      align-self: flex-end;
+      transition: background 0.15s;
+    }
+
+    .btn-continue:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Кнопки выбора категорий */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 11px;
+    }
+
+    .option-btn {
+      appearance: none;
+      background: var(--btn-bg);
+      border: 1px solid var(--btn-border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: rgba(41, 53, 88, 0.85);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-btn.drag-over {
+      transform: scale(1.03);
+      border-color: rgba(165, 180, 252, 0.75);
+      background: rgba(55, 68, 114, 0.9);
+    }
+
+    .option-btn.highlight-correct {
+      background: var(--success-bg) !important;
+      border-color: var(--success-border) !important;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+    }
+
+    .option-btn.highlight-wrong {
+      background: var(--error-bg) !important;
+      border-color: var(--error-border) !important;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+    }
+
+    .opt-icon {
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .opt-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .option-btn[data-category="federal"] .opt-title { color: var(--fed-color); }
+    .option-btn[data-category="regional"] .opt-title { color: var(--reg-color); }
+    .option-btn[data-category="local"] .opt-title { color: var(--loc-color); }
+
+    .opt-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Нижняя панель инструментов */
+    .bottom-dock {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dock-btn {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: var(--text-muted);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .dock-btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--text-main);
+    }
+
+    .dock-btn.active {
+      background: var(--pill-bg);
+      border-color: var(--pill-border);
+      color: var(--pill-text);
+    }
+
+    /* Экран итогов */
+    .summary-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+      padding: 12px 0;
+    }
+
+    .summary-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .summary-emoji {
+      font-size: 40px;
+      line-height: 1;
+    }
+
+    .summary-title {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .summary-sub {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .metric {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .metric-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .metric-lbl {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .mistakes-box {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .mistake-row {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .mistake-name {
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .mistake-ans {
+      color: #86efac;
+      font-weight: 600;
+    }
+
+    .summary-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: none;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #fff;
+      font-weight: 700;
+      font-size: 14.5px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <!-- Верхняя статистика -->
+    <header>
+      <div class="top-bar">
+        <div class="learned-label" id="learnedLabel">ВЫУЧЕНО: 0/16</div>
+        <div class="deck-pill" id="deckPill">В колоде: 16</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="exam-bar" id="examBar">
+        <span class="timer-text" id="timerText">⏱️ 60 с</span>
+        <span>🏆 Очки: <strong id="scoreText">0</strong></span>
+        <div class="lives" id="livesWrap" aria-label="Жизни">
+          <span class="life">❤️</span>
+          <span class="life">❤️</span>
+          <span class="life">❤️</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Игровой экран -->
+    <section id="screenGame" class="screen active">
+      <div class="game-area">
+        <div id="taxCard" class="tax-card">
+          <div class="dots-row">
+            <div class="dots" id="dotsContainer" aria-label="Прогресс закрепления карточки">
+              <span class="dot" id="dot1"></span>
+              <span class="dot" id="dot2"></span>
+            </div>
+            <span class="repeat-badge" id="repeatBadge">Повтор: нужно ещё 2 верных ответа</span>
+          </div>
+          <div id="taxTitle" class="tax-title">Загрузка...</div>
+        </div>
+
+        <div id="feedbackPanel" class="feedback-panel" role="status" aria-live="polite">
+          <div id="feedbackHead" class="feedback-head"></div>
+          <div id="feedbackBody" class="feedback-body"></div>
+          <button id="btnContinue" class="btn-continue" type="button">Понятно, дальше →</button>
+        </div>
+
+        <div class="options-grid">
+          <button class="option-btn" data-category="federal" type="button">
+            <span class="opt-icon">🏛️</span>
+            <span class="opt-title">Федеральные налоги и сборы</span>
+            <span class="opt-sub">ст. 13 НК РФ</span>
+          </button>
+
+          <button class="option-btn" data-category="regional" type="button">
+            <span class="opt-icon">🗺️</span>
+            <span class="opt-title">Региональные налоги</span>
+            <span class="opt-sub">ст. 14 НК РФ</span>
+          </button>
+
+          <button class="option-btn" data-category="local" type="button">
+            <span class="opt-icon">🏘️</span>
+            <span class="opt-title">Местные налоги и сборы</span>
+            <span class="opt-sub">ст. 15 НК РФ</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Экран итогов -->
+    <section id="screenSummary" class="screen">
+      <div class="summary-wrap">
+        <div class="summary-card">
+          <div class="summary-emoji" id="sumEmoji">🏆</div>
+          <h2 class="summary-title" id="sumTitle">Колода выучена!</h2>
+          <p class="summary-sub" id="sumSub">Все 16 налогов и сборов из ст. 13–15 НК РФ успешно пройдены.</p>
+
+          <div class="metrics-grid">
+            <div class="metric">
+              <div class="metric-val" id="sumAccuracy">100%</div>
+              <div class="metric-lbl">Точность</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val" id="sumScore">0</div>
+              <div class="metric-lbl">Очки</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val" id="sumStreak">0</div>
+              <div class="metric-lbl">Лучшая серия</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val" id="sumMistakesCount">0</div>
+              <div class="metric-lbl">Ошибок</div>
+            </div>
+          </div>
+
+          <div id="mistakesList" class="mistakes-box"></div>
+
+          <div class="summary-actions">
+            <button id="btnRestart" class="btn-primary" type="button">🔄 Пройти заново</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Компактный нижний док -->
+    <footer class="bottom-dock">
+      <div class="dock-group">
+        <button id="btnModePractice" class="dock-btn active" type="button">🎓 Тренировка</button>
+        <button id="btnModeExam" class="dock-btn" type="button">⏱️ Экзамен 60с</button>
+      </div>
+      <div class="dock-group">
+        <button id="btnSound" class="dock-btn" type="button" title="Звук">🔊</button>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================
+         1. БАЗА НАЛОГОВ И СБОРОВ РФ (ст. 13, 14, 15 НК РФ)
+         ========================================================= */
+      const CATEGORIES = {
+        federal: { id: "federal", title: "Федеральные налоги и сборы", article: "ст. 13 НК РФ" },
+        regional: { id: "regional", title: "Региональные налоги", article: "ст. 14 НК РФ" },
+        local: { id: "local", title: "Местные налоги и сборы", article: "ст. 15 НК РФ" }
+      };
+
+      const TAXES_DB = [
+        // Федеральные (ст. 13 НК РФ) — 9 шт.
+        {
+          id: "nds",
+          name: "Налог на добавленную стоимость (НДС)",
+          category: "federal",
+          explanation: "Согласно ст. 13 НК РФ НДС — федеральный налог (гл. 21 НК РФ), единый для всей территории РФ."
+        },
+        {
+          id: "excise",
+          name: "Акцизы",
+          category: "federal",
+          explanation: "Согласно ст. 13 НК РФ акцизы относятся к федеральным косвенным налогам (гл. 22 НК РФ)."
+        },
+        {
+          id: "ndfl",
+          name: "Налог на доходы физических лиц (НДФЛ)",
+          category: "federal",
+          explanation: "По ст. 13 НК РФ НДФЛ — федеральный налог (гл. 23 НК РФ), устанавливаемый на уровне всей России."
+        },
+        {
+          id: "profit",
+          name: "Налог на прибыль организаций",
+          category: "federal",
+          explanation: "Согласно ст. 13 НК РФ это федеральный налог (гл. 25 НК РФ), хотя часть поступлений идёт в бюджеты регионов."
+        },
+        {
+          id: "ndpi",
+          name: "Налог на добычу полезных ископаемых (НДПИ)",
+          category: "federal",
+          explanation: "Согласно ст. 13 НК РФ НДПИ — федеральный налог (гл. 26 НК РФ)."
+        },
+        {
+          id: "water",
+          name: "Водный налог",
+          category: "federal",
+          explanation: "Согласно ст. 13 НК РФ водный налог относится к федеральным налогам (гл. 25.2 НК РФ)."
+        },
+        {
+          id: "bio",
+          name: "Сборы за пользование объектами животного мира и водных биологических ресурсов",
+          category: "federal",
+          explanation: "Согласно ст. 13 НК РФ эти сборы — федеральные (гл. 25.1 НК РФ)."
+        },
+        {
+          id: "duty",
+          name: "Государственная пошлина",
+          category: "federal",
+          explanation: "Согласно ст. 13 НК РФ государственная пошлина является федеральным сбором (гл. 25.3 НК РФ)."
+        },
+        {
+          id: "ndd",
+          name: "Налог на дополнительный доход от добычи углеводородного сырья (НДД)",
+          category: "federal",
+          explanation: "По ст. 13 НК РФ НДД — федеральный налог (гл. 25.4 НК РФ)."
+        },
+
+        // Региональные (ст. 14 НК РФ) — 3 шт.
+        {
+          id: "org_prop",
+          name: "Налог на имущество организаций",
+          category: "regional",
+          explanation: "Согласно ст. 14 НК РФ налог на имущество организаций — региональный (гл. 30 НК РФ). А налог на имущество физлиц — местный!"
+        },
+        {
+          id: "gambling",
+          name: "Налог на игорный бизнес",
+          category: "regional",
+          explanation: "По ст. 14 НК РФ налог на игорный бизнес является региональным (гл. 29 НК РФ)."
+        },
+        {
+          id: "transport",
+          name: "Транспортный налог",
+          category: "regional",
+          explanation: "Согласно ст. 14 НК РФ транспортный налог относится к региональным налогам (гл. 28 НК РФ)."
+        },
+
+        // Местные (ст. 15 НК РФ) — 4 шт.
+        {
+          id: "land",
+          name: "Земельный налог",
+          category: "local",
+          explanation: "Согласно ст. 15 НК РФ земельный налог является местным налогом (гл. 31 НК РФ)."
+        },
+        {
+          id: "indiv_prop",
+          name: "Налог на имущество физических лиц",
+          category: "local",
+          explanation: "По ст. 15 НК РФ налог на имущество физических лиц — местный (гл. 32 НК РФ), в отличие от имущества организаций."
+        },
+        {
+          id: "trade_fee",
+          name: "Торговый сбор",
+          category: "local",
+          explanation: "Согласно ст. 15 НК РФ торговый сбор относится к местным сборам (гл. 33 НК РФ)."
+        },
+        {
+          id: "tourist",
+          name: "Туристический налог",
+          category: "local",
+          explanation: "Согласно ст. 15 НК РФ туристический налог — местный налог (гл. 33.1 НК РФ)."
+        }
+      ];
+
+      /* =========================================================
+         2. ЗВУКОВЫЕ ЭФФЕКТЫ (WEB AUDIO API)
+         ========================================================= */
+      let audioCtx = null;
+      let soundOn = true;
+
+      function getAudio() {
+        if (!soundOn) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function tone(freq, t, dur, type, vol) {
+        const ctx = getAudio();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      }
+
+      function playOk() {
+        const ctx = getAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        tone(523.25, now, 0.12, "sine", 0.13);
+        tone(659.25, now + 0.07, 0.18, "sine", 0.13);
+      }
+
+      function playErr() {
+        const ctx = getAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        tone(220, now, 0.16, "triangle", 0.1);
+        tone(175, now + 0.11, 0.22, "triangle", 0.1);
+      }
+
+      /* =========================================================
+         3. СОСТОЯНИЕ ИГРЫ И МЕХАНИКА ДВОЙНОГО ЗАКРЕПЛЕНИЯ
+         ========================================================= */
+      const state = {
+        mode: "practice", // "practice" | "exam"
+        cardsById: {},
+        queue: [],
+        learnedCount: 0,
+        score: 0,
+        streak: 0,
+        bestStreak: 0,
+        totalAnswers: 0,
+        correctAnswers: 0,
+        mistakes: [],
+        lives: 3,
+        timeLeftMs: 60000,
+        timerRunning: false,
+        lastTick: 0,
+        rafId: null,
+        locked: false,
+        autoTimer: null
+      };
+
+      const els = {
+        learnedLabel: document.getElementById("learnedLabel"),
+        deckPill: document.getElementById("deckPill"),
+        progressFill: document.getElementById("progressFill"),
+        examBar: document.getElementById("examBar"),
+        timerText: document.getElementById("timerText"),
+        scoreText: document.getElementById("scoreText"),
+        livesWrap: document.getElementById("livesWrap"),
+
+        screenGame: document.getElementById("screenGame"),
+        screenSummary: document.getElementById("screenSummary"),
+
+        taxCard: document.getElementById("taxCard"),
+        dot1: document.getElementById("dot1"),
+        dot2: document.getElementById("dot2"),
+        repeatBadge: document.getElementById("repeatBadge"),
+        taxTitle: document.getElementById("taxTitle"),
+
+        feedbackPanel: document.getElementById("feedbackPanel"),
+        feedbackHead: document.getElementById("feedbackHead"),
+        feedbackBody: document.getElementById("feedbackBody"),
+        btnContinue: document.getElementById("btnContinue"),
+
+        optionBtns: Array.from(document.querySelectorAll(".option-btn")),
+
+        sumEmoji: document.getElementById("sumEmoji"),
+        sumTitle: document.getElementById("sumTitle"),
+        sumSub: document.getElementById("sumSub"),
+        sumAccuracy: document.getElementById("sumAccuracy"),
+        sumScore: document.getElementById("sumScore"),
+        sumStreak: document.getElementById("sumStreak"),
+        sumMistakesCount: document.getElementById("sumMistakesCount"),
+        mistakesList: document.getElementById("mistakesList"),
+        btnRestart: document.getElementById("btnRestart"),
+
+        btnModePractice: document.getElementById("btnModePractice"),
+        btnModeExam: document.getElementById("btnModeExam"),
+        btnSound: document.getElementById("btnSound")
+      };
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function clearTimers() {
+        state.timerRunning = false;
+        if (state.rafId) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        if (state.autoTimer) {
+          clearTimeout(state.autoTimer);
+          state.autoTimer = null;
+        }
+      }
+
+      function initGame(mode) {
+        clearTimers();
+        state.mode = mode;
+        state.cardsById = {};
+        TAXES_DB.forEach((t) => {
+          state.cardsById[t.id] = {
+            ...t,
+            hadMistake: false,
+            needed: 1,     // Пока не было ошибки — 1 верный ответ завершает карточку
+            progress: 0,   // После ошибки needed становится 2, progress сбрасывается в 0
+            mastered: false
+          };
+        });
+
+        state.queue = shuffle(TAXES_DB.map((t) => t.id));
+        state.learnedCount = 0;
+        state.score = 0;
+        state.streak = 0;
+        state.bestStreak = 0;
+        state.totalAnswers = 0;
+        state.correctAnswers = 0;
+        state.mistakes = [];
+        state.lives = 3;
+        state.timeLeftMs = 60000;
+        state.locked = false;
+
+        els.btnModePractice.classList.toggle("active", mode === "practice");
+        els.btnModeExam.classList.toggle("active", mode === "exam");
+        els.examBar.classList.toggle("active", mode === "exam");
+
+        els.screenSummary.classList.remove("active");
+        els.screenGame.classList.add("active");
+
+        renderCurrentCard();
+
+        if (mode === "exam") {
+          startExamTimer();
+        }
+      }
+
+      function startExamTimer() {
+        state.timerRunning = true;
+        state.lastTick = performance.now();
+
+        function loop(now) {
+          if (!state.timerRunning) return;
+          const dt = now - state.lastTick;
+          state.lastTick = now;
+
+          if (!state.locked) {
+            state.timeLeftMs = Math.max(0, state.timeLeftMs - dt);
+          }
+
+          updateExamBar();
+
+          if (state.timeLeftMs <= 0) {
+            finishGame("time");
+            return;
+          }
+          state.rafId = requestAnimationFrame(loop);
+        }
+
+        state.rafId = requestAnimationFrame(loop);
+      }
+
+      function updateExamBar() {
+        const sec = Math.ceil(state.timeLeftMs / 1000);
+        els.timerText.textContent = `⏱️ ${sec} с`;
+        els.timerText.classList.toggle("danger", sec <= 10);
+        els.scoreText.textContent = String(state.score);
+
+        const hearts = els.livesWrap.querySelectorAll(".life");
+        hearts.forEach((el, i) => el.classList.toggle("lost", i >= state.lives));
+      }
+
+      function updateTopStats() {
+        const total = TAXES_DB.length;
+        els.learnedLabel.textContent = `ВЫУЧЕНО: ${state.learnedCount}/${total}`;
+        els.deckPill.textContent = `В колоде: ${state.queue.length}`;
+        const pct = (state.learnedCount / total) * 100;
+        els.progressFill.style.width = `${pct}%`;
+
+        if (state.mode === "exam") {
+          updateExamBar();
+        }
+      }
+
+      function renderDots(card) {
+        els.dot1.className = "dot";
+        els.dot2.className = "dot";
+        els.repeatBadge.classList.remove("visible");
+
+        if (card.mastered) {
+          els.dot1.classList.add("filled");
+          els.dot2.classList.add("filled");
+          return;
+        }
+
+        if (card.hadMistake) {
+          const left = card.needed - card.progress;
+          els.repeatBadge.textContent = left === 2
+            ? "Повтор: нужно ещё 2 верных ответа"
+            : "Повтор: остался 1 верный ответ";
+          els.repeatBadge.classList.add("visible");
+
+          if (card.progress >= 1) {
+            els.dot1.classList.add("filled");
+            els.dot2.classList.add("repeat-needed");
+          } else {
+            els.dot1.classList.add("repeat-needed");
+            els.dot2.classList.add("repeat-needed");
+          }
+        }
+      }
+
+      function renderCurrentCard() {
+        if (state.queue.length === 0) {
+          finishGame("completed");
+          return;
+        }
+
+        const card = state.cardsById[state.queue[0]];
+        state.locked = false;
+
+        resetCardTransform(false);
+        els.taxCard.classList.remove("state-correct", "state-wrong", "card-enter");
+        void els.taxCard.offsetWidth;
+        els.taxCard.classList.add("card-enter");
+
+        els.taxTitle.textContent = card.name;
+        renderDots(card);
+
+        els.feedbackPanel.classList.remove("visible", "correct", "wrong");
+        els.optionBtns.forEach((btn) => {
+          btn.disabled = false;
+          btn.classList.remove("drag-over", "highlight-correct", "highlight-wrong");
+        });
+
+        updateTopStats();
+      }
+
+      function reinsertCardInQueue(cardId) {
+        const offset = Math.min(state.queue.length, Math.floor(Math.random() * 3) + 2);
+        state.queue.splice(offset, 0, cardId);
+      }
+
+      function handleAnswer(chosenCategory) {
+        if (state.locked || state.queue.length === 0) return;
+        state.locked = true;
+
+        const cardId = state.queue[0];
+        const card = state.cardsById[cardId];
+        const isCorrect = card.category === chosenCategory;
+
+        state.totalAnswers += 1;
+
+        els.optionBtns.forEach((btn) => {
+          btn.disabled = true;
+          btn.classList.remove("drag-over");
+          if (btn.dataset.category === card.category) {
+            btn.classList.add("highlight-correct");
+          } else if (btn.dataset.category === chosenCategory && !isCorrect) {
+            btn.classList.add("highlight-wrong");
+          }
+        });
+
+        if (isCorrect) {
+          state.correctAnswers += 1;
+          state.streak += 1;
+          if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+          state.score += 100 + Math.min(state.streak - 1, 5) * 20;
+
+          card.progress += 1;
+          els.taxCard.classList.add("state-correct");
+          playOk();
+
+          state.queue.shift();
+
+          if (card.progress >= card.needed) {
+            card.mastered = true;
+            state.learnedCount += 1;
+            renderDots(card);
+
+            els.feedbackPanel.classList.remove("wrong");
+            els.feedbackPanel.classList.add("visible", "correct");
+            els.feedbackHead.textContent = `✅ Верно! Карточка выучена (${CATEGORIES[card.category].article})`;
+            els.feedbackBody.textContent = card.explanation;
+          } else {
+            renderDots(card);
+            reinsertCardInQueue(cardId);
+
+            els.feedbackPanel.classList.remove("wrong");
+            els.feedbackPanel.classList.add("visible", "correct");
+            els.feedbackHead.textContent = "✅ Верно! Засчитано 1 из 2";
+            els.feedbackBody.textContent = "Карточка ещё вернётся в колоду — ответьте правильно ещё 1 раз, чтобы завершить её.";
+          }
+
+          els.btnContinue.style.display = "none";
+          updateTopStats();
+
+          const delay = state.mode === "practice" ? 950 : 600;
+          state.autoTimer = setTimeout(nextStep, delay);
+        } else {
+          state.streak = 0;
+          card.hadMistake = true;
+          card.needed = 2;
+          card.progress = 0;
+
+          if (state.mode === "exam") {
+            state.lives = Math.max(0, state.lives - 1);
+          }
+
+          state.mistakes.push({
+            name: card.name,
+            correctCategory: card.category,
+            explanation: card.explanation
+          });
+
+          state.queue.shift();
+          reinsertCardInQueue(cardId);
+
+          els.taxCard.classList.add("state-wrong");
+          renderDots(card);
+          playErr();
+          updateTopStats();
+
+          els.feedbackPanel.classList.remove("correct");
+          els.feedbackPanel.classList.add("visible", "wrong");
+          els.feedbackHead.textContent = `❌ Ошибка! Верный ответ: ${CATEGORIES[card.category].title} (${CATEGORIES[card.category].article})`;
+          els.feedbackBody.textContent = `${card.explanation} Карточка возвращена в колоду: нужно ответить правильно ещё 2 раза.`;
+
+          if (state.mode === "exam" && state.lives <= 0) {
+            els.btnContinue.style.display = "none";
+            state.autoTimer = setTimeout(() => finishGame("lives"), 1500);
+            return;
+          }
+
+          els.btnContinue.style.display = "inline-block";
+          if (state.mode === "exam") {
+            state.autoTimer = setTimeout(nextStep, 1700);
+          }
+        }
+      }
+
+      function nextStep() {
+        if (state.autoTimer) {
+          clearTimeout(state.autoTimer);
+          state.autoTimer = null;
+        }
+        if (state.queue.length === 0) {
+          finishGame("completed");
+          return;
+        }
+        renderCurrentCard();
+      }
+
+      function finishGame(reason) {
+        clearTimers();
+        els.screenGame.classList.remove("active");
+        els.screenSummary.classList.add("active");
+
+        const acc = state.totalAnswers > 0
+          ? Math.round((state.correctAnswers / state.totalAnswers) * 100)
+          : 0;
+
+        if (reason === "completed") {
+          els.sumEmoji.textContent = state.mistakes.length === 0 ? "🏆" : "🎓";
+          els.sumTitle.textContent = state.mistakes.length === 0 ? "Идеально! Все 16/16 выучены" : "Колода выучена!";
+          els.sumSub.textContent = "Все налоги и сборы РФ из ст. 13–15 НК РФ пройдены и закреплены.";
+        } else if (reason === "lives") {
+          els.sumEmoji.textContent = "💔";
+          els.sumTitle.textContent = "Экзамен завершён";
+          els.sumSub.textContent = `Закончились жизни. Выучено карточек: ${state.learnedCount} из ${TAXES_DB.length}.`;
+        } else {
+          els.sumEmoji.textContent = "⏱️";
+          els.sumTitle.textContent = "Время вышло!";
+          els.sumSub.textContent = `За 60 секунд выучено карточек: ${state.learnedCount} из ${TAXES_DB.length}.`;
+        }
+
+        els.sumAccuracy.textContent = `${acc}%`;
+        els.sumScore.textContent = String(state.score);
+        els.sumStreak.textContent = String(state.bestStreak);
+        els.sumMistakesCount.textContent = String(state.mistakes.length);
+
+        els.mistakesList.innerHTML = "";
+        if (state.mistakes.length > 0) {
+          const seen = new Set();
+          state.mistakes.forEach((m) => {
+            if (seen.has(m.name)) return;
+            seen.add(m.name);
+
+            const row = document.createElement("div");
+            row.className = "mistake-row";
+
+            const nm = document.createElement("div");
+            nm.className = "mistake-name";
+            nm.textContent = m.name;
+
+            const ans = document.createElement("div");
+            ans.className = "mistake-ans";
+            ans.textContent = `${CATEGORIES[m.correctCategory].title} (${CATEGORIES[m.correctCategory].article})`;
+
+            row.appendChild(nm);
+            row.appendChild(ans);
+            els.mistakesList.appendChild(row);
+          });
+        }
+      }
+
+      /* =========================================================
+         4. ПЕРЕТАСКИВАНИЕ КАРТОЧКИ НА КНОПКИ (МЫШЬ И ТАЧ)
+         ========================================================= */
+      const drag = { active: false, id: null, x: 0, y: 0, targetCat: null };
+
+      function resetCardTransform(animate) {
+        els.taxCard.style.transition = animate
+          ? "transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)"
+          : "none";
+        els.taxCard.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
+        els.taxCard.classList.remove("dragging");
+      }
+
+      function hitTestButtons(cx, cy) {
+        let hit = null;
+        els.optionBtns.forEach((btn) => {
+          const r = btn.getBoundingClientRect();
+          const inside = cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
+          btn.classList.toggle("drag-over", inside);
+          if (inside) hit = btn.dataset.category;
+        });
+        return hit;
+      }
+
+      els.taxCard.addEventListener("pointerdown", (e) => {
+        if (state.locked || e.button > 0) return;
+        drag.active = true;
+        drag.id = e.pointerId;
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+        drag.targetCat = null;
+        els.taxCard.setPointerCapture(e.pointerId);
+        els.taxCard.style.transition = "none";
+        els.taxCard.classList.add("dragging");
+      });
+
+      els.taxCard.addEventListener("pointermove", (e) => {
+        if (!drag.active || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        const rot = Math.max(-7, Math.min(7, dx * 0.035));
+        els.taxCard.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotate(${rot}deg) scale(1.02)`;
+        drag.targetCat = hitTestButtons(e.clientX, e.clientY);
+      });
+
+      function endPointer(e) {
+        if (!drag.active || e.pointerId !== drag.id) return;
+        drag.active = false;
+        const cat = drag.targetCat;
+        drag.targetCat = null;
+        if (els.taxCard.hasPointerCapture(e.pointerId)) {
+          els.taxCard.releasePointerCapture(e.pointerId);
+        }
+        els.optionBtns.forEach((b) => b.classList.remove("drag-over"));
+        resetCardTransform(true);
+        if (cat && !state.locked) {
+          handleAnswer(cat);
+        }
+      }
+
+      els.taxCard.addEventListener("pointerup", endPointer);
+      els.taxCard.addEventListener("pointercancel", endPointer);
+
+      /* =========================================================
+         5. УПРАВЛЕНИЕ
+         ========================================================= */
+      els.optionBtns.forEach((btn) => {
+        btn.addEventListener("click", () => handleAnswer(btn.dataset.category));
+      });
+
+      els.btnContinue.addEventListener("click", nextStep);
+      els.btnRestart.addEventListener("click", () => initGame(state.mode));
+      els.btnModePractice.addEventListener("click", () => initGame("practice"));
+      els.btnModeExam.addEventListener("click", () => initGame("exam"));
+
+      els.btnSound.addEventListener("click", () => {
+        soundOn = !soundOn;
+        els.btnSound.textContent = soundOn ? "🔊" : "🔇";
+        if (soundOn) getAudio();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (!els.screenGame.classList.contains("active")) return;
+
+        if (!state.locked) {
+          if (e.key === "1") handleAnswer("federal");
+          else if (e.key === "2") handleAnswer("regional");
+          else if (e.key === "3") handleAnswer("local");
+        } else if ((e.key === "Enter" || e.key === " ") && els.btnContinue.style.display !== "none") {
+          e.preventDefault();
+          nextStep();
+        }
+      });
+
+      initGame("practice");
+    })();
+  </script>
+</body>
+</html>
